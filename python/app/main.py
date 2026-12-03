@@ -14,6 +14,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from app.api.execute import router as execute_router
+from app.api.demo import router as demo_router
+from app.api.files import router as files_router
 from app.tools.base import tool_registry
 from app.tools.llm_tool import LLMTool
 from app.tools.logger_tool import LoggerTool
@@ -114,8 +116,10 @@ async def health_check():
     )
 
 
-# Mount execution API routes
+# Mount execution, demo, and artifact download API routes
 app.include_router(execute_router, prefix="/api", tags=["execution"])
+app.include_router(demo_router, prefix="/api/demo", tags=["demo"])
+app.include_router(files_router, prefix="/api/files", tags=["files"])
 
 
 # Root endpoint
