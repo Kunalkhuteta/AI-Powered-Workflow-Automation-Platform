@@ -4,7 +4,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useSearchParams } from "react-router-dom";
 import WorkflowExecutor from "./components/WorkflowExecutor";
 import WorkflowBuilder from "./components/builder/Workflowbuilder";
 import { apiService } from "./services/api";
@@ -17,8 +17,8 @@ import "./styles/app.css";
 import "./styles/builder.css";
 import "./styles/executor.css";
 
-// Initialize theme
-const initTheme = localStorage.getItem("theme") || "light";
+// Initialize Obsidian Black-Blue-Green theme as default
+const initTheme = localStorage.getItem("wf_theme") || "dark";
 document.documentElement.setAttribute("data-theme", initTheme);
 
 // Professional Theme Toggle
@@ -26,10 +26,10 @@ const ThemeToggle = () => {
   const [theme, setTheme] = useState(initTheme);
 
   const toggleTheme = () => {
-    const newTheme = theme === "light" ? "dark" : "light";
+    const newTheme = theme === "dark" ? "light" : "dark";
     setTheme(newTheme);
     document.documentElement.setAttribute("data-theme", newTheme);
-    localStorage.setItem("theme", newTheme);
+    localStorage.setItem("wf_theme", newTheme);
   };
 
   return (
@@ -123,7 +123,17 @@ const AuthScreen = ({ onLogin }) => {
               <path d="M2 12l10 5 10-5" />
             </svg>
           </div>
-          <h1>{mode === "login" ? "Welcome Back" : "Create Account"}</h1>
+          <h1>
+            {mode === "login" ? (
+              <>
+                Welcome <em>Back</em>
+              </>
+            ) : (
+              <>
+                Create <em>Account</em>
+              </>
+            )}
+          </h1>
           <p>
             {mode === "login"
               ? "Sign in to continue to your workspace"
@@ -276,7 +286,9 @@ const Navigation = ({ onLogout }) => {
             <path d="M2 12l10 5 10-5" />
           </svg>
         </div>
-        <h2>Workflow Platform</h2>
+        <h2>
+          Workflow <em>Studio</em>
+        </h2>
       </div>
       <div className="nav-links">
         <Link to="/builder" className={isActive("/builder") ? "active" : ""}>
@@ -297,13 +309,23 @@ const Navigation = ({ onLogout }) => {
 
 // Workflow List Component
 function WorkflowList() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlWorkflowId = searchParams.get("id");
   const [workflows, setWorkflows] = useState([]);
-  const [selectedWorkflowId, setSelectedWorkflowId] = useState(null);
+  const [selectedWorkflowId, setSelectedWorkflowId] = useState(urlWorkflowId || null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     loadWorkflows();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (urlWorkflowId && urlWorkflowId !== selectedWorkflowId) {
+      setSelectedWorkflowId(urlWorkflowId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlWorkflowId]);
 
   const loadWorkflows = async () => {
     try {
@@ -312,7 +334,8 @@ function WorkflowList() {
       const workflowsList = Array.isArray(response.data) ? response.data : response.data?.data || [];
       setWorkflows(workflowsList);
       if (workflowsList.length > 0) {
-        setSelectedWorkflowId(workflowsList[0]._id);
+        const match = urlWorkflowId && workflowsList.find((w) => w._id === urlWorkflowId);
+        setSelectedWorkflowId(match ? match._id : workflowsList[0]._id);
       }
     } catch (error) {
       console.error("Failed to load workflows:", error);
@@ -354,7 +377,13 @@ function WorkflowList() {
     <div className="app">
       <div className="workflow-selector">
         <label>Workflow</label>
-        <select value={selectedWorkflowId || ""} onChange={(e) => setSelectedWorkflowId(e.target.value)}>
+        <select
+          value={selectedWorkflowId || ""}
+          onChange={(e) => {
+            setSelectedWorkflowId(e.target.value);
+            setSearchParams({ id: e.target.value });
+          }}
+        >
           {workflows.map((wf) => (
             <option key={wf._id} value={wf._id}>
               {wf.name}
