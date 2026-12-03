@@ -44,6 +44,10 @@ class CSVExcelTool(BaseTool):
         super().__init__()
         self.name = "csv_excel"
         self.description = "Process CSV and Excel files"
+        import os
+        project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        self.storage_dir = os.path.join(project_root, "data", "storage")
+        os.makedirs(self.storage_dir, exist_ok=True)
     
     def execute(self, node_id: str, config: Dict[str, Any], inputs: Dict[str, Any], context: Any) -> Dict[str, Any]:
         """
@@ -54,18 +58,24 @@ class CSVExcelTool(BaseTool):
         """
         try:
             operation = config.get('operation', 'read_csv')
+            if operation == 'read':
+                operation = 'read_csv'
+            elif operation == 'write':
+                operation = 'write_csv'
+            
+            merged_inputs = {**(context.get_all_outputs() if hasattr(context, 'get_all_outputs') else {}), **inputs}
             
             # Execute operation
             if operation == 'read_csv':
-                result = self._read_csv(config, inputs)
+                result = self._read_csv(config, merged_inputs)
             elif operation == 'write_csv':
-                result = self._write_csv(config, inputs)
+                result = self._write_csv(config, merged_inputs)
             elif operation == 'read_excel':
-                result = self._read_excel(config, inputs)
+                result = self._read_excel(config, merged_inputs)
             elif operation == 'write_excel':
-                result = self._write_excel(config, inputs)
+                result = self._write_excel(config, merged_inputs)
             elif operation == 'parse_csv_text':
-                result = self._parse_csv_text(config, inputs)
+                result = self._parse_csv_text(config, merged_inputs)
             else:
                 raise ValueError(f"Unknown operation: {operation}")
             
@@ -176,17 +186,32 @@ class CSVExcelTool(BaseTool):
         
         csv_content = output.getvalue()
         
+        import os
+        raw_name = str(config.get('filename') or 'workflow_export.csv').strip()
+        if not raw_name.lower().endswith('.csv'):
+            raw_name += '.csv'
+        clean_name = os.path.basename(raw_name)
+        saved_path = os.path.join(self.storage_dir, clean_name)
+        with open(saved_path, 'w', encoding='utf-8', newline='') as f:
+            f.write(csv_content)
+        
         # Encode as base64
         csv_base64 = base64.b64encode(csv_content.encode('utf-8')).decode('utf-8')
+        preview_rows = data[:25] if isinstance(data, list) else []
         
         return {
+            'type': 'csv_artifact',
             'success': True,
             'operation': 'write_csv',
+            'filename': clean_name,
+            'headers': headers or [],
+            'rows_preview': preview_rows,
             'content': csv_content,
             'base64': csv_base64,
             'row_count': len(data),
-            'size_bytes': len(csv_content),
-            'download_url': f"data:text/csv;base64,{csv_base64}"
+            'size_bytes': len(csv_content.encode('utf-8')),
+            'download_url': f"http://localhost:8000/api/files/download/{clean_name}",
+            'data_uri': f"data:text/csv;base64,{csv_base64}"
         }
     
     def _read_excel(self, config: Dict[str, Any], inputs: Dict[str, Any]) -> Dict[str, Any]:
@@ -340,22 +365,37 @@ class CSVExcelTool(BaseTool):
             adjusted_width = min(max_length + 2, 50)
             ws.column_dimensions[column_letter].width = adjusted_width
         
-        # Save to bytes
+        # Save to bytes and storage directory
         output = io.BytesIO()
         wb.save(output)
         excel_bytes = output.getvalue()
         
+        import os
+        raw_name = str(config.get('filename') or 'workflow_export.xlsx').strip()
+        if not raw_name.lower().endswith('.xlsx'):
+            raw_name += '.xlsx'
+        clean_name = os.path.basename(raw_name)
+        saved_path = os.path.join(self.storage_dir, clean_name)
+        with open(saved_path, 'wb') as f:
+            f.write(excel_bytes)
+        
         # Encode as base64
         excel_base64 = base64.b64encode(excel_bytes).decode('utf-8')
+        preview_rows = data[:25] if isinstance(data, list) else []
         
         return {
+            'type': 'excel_artifact',
             'success': True,
             'operation': 'write_excel',
+            'filename': clean_name,
+            'headers': headers or [],
+            'rows_preview': preview_rows,
             'base64': excel_base64,
             'row_count': len(data),
             'sheet_name': sheet_name,
             'size_bytes': len(excel_bytes),
-            'download_url': f"data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{excel_base64}"
+            'download_url': f"http://localhost:8000/api/files/download/{clean_name}",
+            'data_uri': f"data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,{excel_base64}"
         }
     
     def _parse_csv_text(self, config: Dict[str, Any], inputs: Dict[str, Any]) -> Dict[str, Any]:

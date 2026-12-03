@@ -52,8 +52,9 @@ class TransformTool(BaseTool):
         try:
             operation = config.get('operation', 'extract')
             
-            # Get input data with placeholder support
-            input_data = self._get_input_data(config, inputs)
+            # Get input data with placeholder support across full context
+            merged_inputs = {**context.get_all_outputs(), **inputs}
+            input_data = self._get_input_data(config, merged_inputs, context)
             
             print(f"🔵 Transform: operation={operation}, input_type={type(input_data).__name__}")
             
@@ -93,28 +94,35 @@ class TransformTool(BaseTool):
             print(f"❌ Transform error: {e}")
             raise Exception(f"Transform failed: {str(e)}")
     
-    def _get_input_data(self, config: Dict, inputs: Dict) -> Any:
-        """Get input data from config or resolve from inputs"""
+    def _get_input_data(self, config: Dict, inputs: Dict, context: Any = None) -> Any:
+        """Get input data from config or resolve from inputs/context"""
         
         # Direct data in config
-        if 'data' in config:
-            return config['data']
+        if config.get('data'):
+            return context.replace_placeholders(config['data'], inputs) if context else config['data']
         
-        # Resolve from specific source node
-        if 'source_node' in config:
-            source = config['source_node']
-            # Handle {{node_id}} pattern
+        # Resolve from specific source node or nested path (only when non-empty!)
+        source = str(config.get('source_node') or '').strip()
+        if source:
             if source.startswith('{{') and source.endswith('}}'):
                 source = source[2:-2].strip()
             
             if source in inputs:
                 return inputs[source]
-            else:
-                print(f"⚠️  Source node '{source}' not found")
-                return {}
+            if context and hasattr(context, 'get_nested_value'):
+                nested = context.get_nested_value(source, inputs)
+                if nested is not None:
+                    return nested
+            print(f"⚠️  Source node '{source}' not found")
+            return {}
+        
+        # If there is exactly one direct parent input, unwrap it if helpful
+        non_initial = {k: v for k, v in inputs.items() if k != '__initial__'}
+        if len(non_initial) == 1:
+            return next(iter(non_initial.values()))
         
         # Use all inputs
-        return inputs
+        return non_initial or inputs
     
     def _extract(self, data: Any, fields: List[str]) -> Dict[str, Any]:
         """Extract specific fields from data with nested support"""

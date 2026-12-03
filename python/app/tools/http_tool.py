@@ -66,9 +66,10 @@ class HTTPTool(BaseTool):
             # Add authentication if specified
             headers = self._add_authentication(headers, config)
             
-            # Replace placeholders in URL and body with input data
-            url = self._replace_placeholders(url, inputs)
-            body = self._replace_placeholders_dict(body, inputs)
+            # Replace placeholders in URL, headers, and body across full workflow context
+            url = context.replace_placeholders(url, inputs)
+            headers = context.replace_placeholders(headers, inputs)
+            body = context.replace_placeholders(body, inputs)
             
             # Make request
             start_time = time.time()

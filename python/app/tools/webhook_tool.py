@@ -58,11 +58,15 @@ class WebhookTool(BaseTool):
             if not url.startswith(('http://', 'https://')):
                 raise ValueError("URL must start with http:// or https://")
             
+            # Resolve URL, headers, and body across full workflow context
+            merged_inputs = {**(context.get_all_outputs() if hasattr(context, 'get_all_outputs') else {}), **inputs}
+            url = self._resolve_placeholders(url, merged_inputs)
+
             # Prepare body
-            request_body = self._prepare_body(body, inputs, include_inputs)
+            request_body = self._prepare_body(body, merged_inputs, include_inputs)
             
             # Prepare headers
-            request_headers = self._prepare_headers(headers)
+            request_headers = self._prepare_headers(self._resolve_placeholders(headers, merged_inputs))
             
             # Record start time
             start_time = datetime.utcnow()

@@ -58,8 +58,9 @@ class LoggerTool(BaseTool):
             Log entry with metadata
         """
         try:
-            # Extract config
-            message = config.get("message", "Log entry")
+            # Extract config and resolve {{node_id.field}} placeholders
+            raw_message = config.get("message", "Log entry")
+            message = str(context.replace_placeholders(raw_message, inputs)) if hasattr(context, "replace_placeholders") else raw_message
             level = config.get("level", "info").upper()
             log_inputs = config.get("log_inputs", True)
             log_outputs = config.get("log_outputs", True)

@@ -36,7 +36,7 @@ class FileOpsTool(BaseTool):
         
         # Replace placeholders if needed
         if filename and isinstance(filename, str):
-            filename = context.replace_placeholders(filename)
+            filename = str(context.replace_placeholders(filename, inputs))
             
         if not filename:
              raise ToolExecutionError(self.tool_name, node_id, "Filename is required")
@@ -53,12 +53,20 @@ class FileOpsTool(BaseTool):
                     raise ToolExecutionError(self.tool_name, node_id, f"File not found: {filename}")
                 with open(filepath, "r", encoding="utf-8") as f:
                     content = f.read()
-                return {"action": "read", "filename": filename, "content": content}
+                clean_name = os.path.basename(filepath)
+                return {
+                    "type": "file_artifact",
+                    "action": "read",
+                    "filename": clean_name,
+                    "content": content,
+                    "bytes_read": len(content.encode("utf-8")),
+                    "download_url": f"http://localhost:8000/api/files/download/{clean_name}",
+                }
 
             elif action == "write":
                 content = config.get("content", "")
                 if isinstance(content, str):
-                    content = context.replace_placeholders(content)
+                    content = str(context.replace_placeholders(content, inputs))
                 
                 # Check inputs mapping if content empty
                 if not content and "content" in inputs:
@@ -66,7 +74,16 @@ class FileOpsTool(BaseTool):
                      
                 with open(filepath, "w", encoding="utf-8") as f:
                     f.write(str(content))
-                return {"action": "write", "filename": filename, "status": "success", "bytes_written": len(str(content))}
+                clean_name = os.path.basename(filepath)
+                return {
+                    "type": "file_artifact",
+                    "action": "write",
+                    "filename": clean_name,
+                    "status": "success",
+                    "bytes_written": len(str(content).encode("utf-8")),
+                    "content_preview": str(content)[:600],
+                    "download_url": f"http://localhost:8000/api/files/download/{clean_name}",
+                }
 
             elif action == "delete":
                 if not os.path.exists(filepath):
