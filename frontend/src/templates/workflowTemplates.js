@@ -2,7 +2,7 @@ export const workflowTemplates = [
   {
     id: 'invoice-processor',
     name: 'Invoice Processor',
-    icon: '📄',
+    category: 'Finance',
     description: 'Extract and validate invoice data automatically',
     nodes: [
       {
@@ -52,7 +52,7 @@ export const workflowTemplates = [
   {
     id: 'email-responder',
     name: 'Email Auto-Responder',
-    icon: '✉️',
+    category: 'Support',
     description: 'Analyze emails and generate appropriate responses',
     nodes: [
       {
@@ -102,7 +102,7 @@ export const workflowTemplates = [
   {
     id: 'content-generator',
     name: 'Content Generator',
-    icon: '✍️',
+    category: 'Marketing',
     description: 'Research topic and generate blog content',
     nodes: [
       {
@@ -152,7 +152,7 @@ export const workflowTemplates = [
   {
     id: 'data-pipeline',
     name: 'Data Pipeline',
-    icon: '🔄',
+    category: 'Data',
     description: 'Fetch, transform, and process data',
     nodes: [
       {
@@ -201,7 +201,7 @@ export const workflowTemplates = [
   {
     id: 'lead-qualifier',
     name: 'Lead Qualifier',
-    icon: '🎯',
+    category: 'Sales',
     description: 'Score and categorize sales leads',
     nodes: [
       {

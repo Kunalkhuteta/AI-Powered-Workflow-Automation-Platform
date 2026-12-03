@@ -8,14 +8,25 @@
   right: 0;
   top: 0;
   bottom: 0;
-  width: 400px;
+  width: 410px;
   background: var(--bg-primary);
-  border-left: 2px solid var(--border-primary);
+  border-left: 1px solid var(--border-secondary);
   box-shadow: var(--shadow-xl);
   display: flex;
   flex-direction: column;
   z-index: 200;
-  animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: slideIn 0.26s cubic-bezier(0.22, 0.68, 0, 1.1);
+}
+
+.node-config-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--brand-grad);
+  z-index: 5;
 }
 
 @keyframes slideIn {
@@ -32,17 +43,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px;
+  padding: 16px 20px;
   border-bottom: 1px solid var(--border-primary);
-  background: var(--bg-secondary);
+  background: var(--bg-tertiary);
 }
 
 .panel-header h3 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--text-primary);
-  letter-spacing: -0.03em;
 }
 
 .close-btn {
@@ -289,4 +301,28 @@ form {
   .form-row {
     grid-template-columns: 1fr;
   }
+}
+
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  border-radius: 10px;
+}
+
+.form-section h4 {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--primary-400);
+  margin: 0 0 2px;
+}
+
+[data-theme="light"] .form-section h4 {
+  color: var(--primary-600);
 }

@@ -158,19 +158,75 @@ const NodeConfigPanel = ({ node, onClose, onUpdate, onDelete }) => {
         return (
           <>
             <div className="form-group">
+              <label htmlFor="provider">AI Provider</label>
+              <select
+                id="provider"
+                value={config.provider || "auto"}
+                onChange={(e) => {
+                  const nextProvider = e.target.value;
+                  setConfig((prev) => ({
+                    ...prev,
+                    provider: nextProvider,
+                    // Clear custom model/key when using built-in Free Live AI so stale/autofilled values never trigger 401s
+                    ...(nextProvider === "auto" || nextProvider === "free"
+                      ? { model: "", api_key: "" }
+                      : {}),
+                  }));
+                }}
+              >
+                <option value="auto">Built-in Free Live AI (No API Key Needed)</option>
+                <option value="gemini">Google Gemini (Custom Key)</option>
+                <option value="groq">Groq Cloud (Custom Key)</option>
+                <option value="openai">OpenAI (Custom Key)</option>
+                <option value="huggingface">Hugging Face Router (Custom Key)</option>
+              </select>
+              <small>Runs a real live neural LLM out-of-the-box, or use your own API key.</small>
+            </div>
+
+            {config.provider && config.provider !== "auto" && config.provider !== "free" && (
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="llm_model_name">Model Name (optional)</label>
+                  <input
+                    type="text"
+                    id="llm_model_name"
+                    name="llm_model_name_no_autofill"
+                    autoComplete="off"
+                    value={config.model || ""}
+                    onChange={(e) => handleChange("model", e.target.value)}
+                    placeholder="Leave blank for default"
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="llm_api_token">API Key (or set in .env)</label>
+                  <input
+                    type="text"
+                    id="llm_api_token"
+                    name="llm_api_token_no_autofill"
+                    autoComplete="off"
+                    style={{ WebkitTextSecurity: "disc" }}
+                    value={config.api_key || ""}
+                    onChange={(e) => handleChange("api_key", e.target.value)}
+                    placeholder="sk-... / AIza... / gsk_..."
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="form-group">
               <label htmlFor="prompt">Prompt *</label>
               <textarea
                 id="prompt"
                 value={config.prompt || ""}
                 onChange={(e) => handleChange("prompt", e.target.value)}
-                placeholder="Enter your prompt..."
+                placeholder="Enter your prompt... Use {{node_1.data}} to inject upstream outputs"
                 rows={6}
                 className={errors.prompt ? "error" : ""}
               />
               {errors.prompt && (
                 <span className="error-text">{errors.prompt}</span>
               )}
-              <small>What should the AI do?</small>
+              <small>Supports {`{{node_id.field}}`} placeholders from any upstream node</small>
             </div>
 
             <div className="form-row">
@@ -984,10 +1040,23 @@ Or use placeholder:
               >
                 <option value="read_csv">Read CSV</option>
                 <option value="write_csv">Write CSV</option>
+                <option value="parse_csv_text">Parse Inline CSV Text</option>
                 <option value="read_excel">Read Excel</option>
                 <option value="write_excel">Write Excel</option>
               </select>
             </div>
+
+            {config.operation === "parse_csv_text" && (
+              <div className="form-group">
+                <label>CSV Text</label>
+                <textarea
+                  value={config.csv_text || ""}
+                  onChange={(e) => handleChange("csv_text", e.target.value)}
+                  rows={6}
+                  placeholder={"name,amount\nAlice,1200\nBob,850"}
+                />
+              </div>
+            )}
 
             {(config.operation === "read_csv" ||
               config.operation === "read_excel") && (
@@ -1005,6 +1074,15 @@ Or use placeholder:
             {(config.operation === "write_csv" ||
               config.operation === "write_excel") && (
               <>
+                <div className="form-group">
+                  <label>Output Filename</label>
+                  <input
+                    type="text"
+                    value={config.filename || ""}
+                    onChange={(e) => handleChange("filename", e.target.value)}
+                    placeholder={config.operation === "write_excel" ? "report.xlsx" : "export.csv"}
+                  />
+                </div>
                 <div className="form-group">
                   <label>Data (JSON array or placeholder)</label>
                   <textarea
@@ -1306,7 +1384,7 @@ Or: {{node_1.rows}}`}
         return (
           <>
             <div className="form-section">
-              <h4>🔁 Loop Configuration</h4>
+              <h4>Loop Configuration</h4>
 
               <div className="form-group">
                 <label>Loop Type *</label>
@@ -1348,7 +1426,7 @@ Or: {{node_1.rows}}`}
             </div>
 
             <div className="form-section">
-              <h4>⚙️ Loop Settings</h4>
+              <h4>Loop Settings</h4>
 
               <div className="form-row">
                 <div className="form-group">
@@ -1462,7 +1540,7 @@ Or: {{node_1.rows}}`}
         return (
           <>
             <div className="form-section">
-              <h4>💻 Code Configuration</h4>
+              <h4>Code Configuration</h4>
 
               <div className="form-group">
                 <label>Language *</label>
@@ -1470,8 +1548,8 @@ Or: {{node_1.rows}}`}
                   value={config.language || "python"}
                   onChange={(e) => handleChange("language", e.target.value)}
                 >
-                  <option value="python">🐍 Python</option>
-                  <option value="javascript">⚡ JavaScript (Node.js)</option>
+                  <option value="python">Python</option>
+                  <option value="javascript">JavaScript (Node.js)</option>
                 </select>
               </div>
 
@@ -1508,7 +1586,7 @@ Or: {{node_1.rows}}`}
             </div>
 
             <div className="form-section">
-              <h4>⚙️ Execution Settings</h4>
+              <h4>Execution Settings</h4>
 
               <div className="form-row">
                 <div className="form-group">
@@ -1575,7 +1653,7 @@ Or: {{node_1.rows}}`}
         return (
           <>
             <div className="form-section">
-              <h4>👁️ Vision Configuration</h4>
+              <h4>Vision Configuration</h4>
 
               <div className="form-group">
                 <label>Operation *</label>
@@ -1583,12 +1661,12 @@ Or: {{node_1.rows}}`}
                   value={config.operation || "analyze"}
                   onChange={(e) => handleChange("operation", e.target.value)}
                 >
-                  <option value="analyze">🔍 Analyze Image — General analysis</option>
-                  <option value="ocr">📝 OCR — Extract text from image</option>
-                  <option value="detect">🎯 Object Detection — Find objects</option>
-                  <option value="classify">🏷️ Classification — Categorize image</option>
-                  <option value="describe">💬 Describe — Generate description</option>
-                  <option value="compare">⚖️ Compare — Compare two images</option>
+                  <option value="analyze">Analyze Image — General analysis</option>
+                  <option value="ocr">OCR — Extract text from image</option>
+                  <option value="detect">Object Detection — Find objects</option>
+                  <option value="classify">Classification — Categorize image</option>
+                  <option value="describe">Describe — Generate description</option>
+                  <option value="compare">Compare — Compare two images</option>
                 </select>
               </div>
 
@@ -1658,7 +1736,7 @@ Or: {{node_1.rows}}`}
             </div>
 
             <div className="form-section">
-              <h4>🤖 AI Settings</h4>
+              <h4>AI Settings</h4>
 
               {(config.operation === "analyze" || config.operation === "describe" || config.operation === "compare") && (
                 <div className="form-group">
@@ -1991,20 +2069,23 @@ Or: {{node_1.rows}}`}
   return (
     <div className="node-config-panel">
       <div className="panel-header">
-        <h3>⚙️ Configure {node.type.toUpperCase()} Node</h3>
-        <button className="close-btn" onClick={onClose}>
-          ✕
+        <h3>Configure {node.type.replace(/_/g, " ").toUpperCase()}</h3>
+        <button className="close-btn" onClick={onClose} aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
         </button>
       </div>
 
       <div className="panel-content">
         <div className="node-info">
-          <strong>Node ID:</strong> {node.id}
+          <strong>Node ID:</strong> <code>{node.id}</code>
         </div>
 
         {Object.keys(jsonErrors).length > 0 && (
           <div className="error-banner">
-            ⚠️ Fix JSON errors before saving
+            Fix JSON syntax errors before saving
           </div>
         )}
 
@@ -2022,7 +2103,7 @@ Or: {{node_1.rows}}`}
               className="btn btn-danger"
               onClick={handleDelete}
             >
-              🗑️ Delete
+              Delete Node
             </button>
             <div>
               <button
@@ -2037,7 +2118,7 @@ Or: {{node_1.rows}}`}
                 className="btn btn-primary"
                 disabled={Object.keys(jsonErrors).length > 0}
               >
-                💾 Save
+                Save Changes
               </button>
             </div>
           </div>
