@@ -48,10 +48,24 @@ class ConditionalTool(BaseTool):
         print(f"🔵 Available inputs: {list(inputs.keys())}")
         
         try:
-            # Extract and resolve configuration values
-            left_value = self._resolve_value(config.get('left_value', ''), inputs, context)
+            # Extract and resolve configuration values across all executed nodes
+            merged_inputs = {**context.get_all_outputs(), **inputs}
+            raw_left = config.get('left_value', '')
+            # UX helper: if left_value was left empty, automatically bind to direct parent's main output (e.g. AI text)
+            if (raw_left is None or str(raw_left).strip() == '') and inputs:
+                non_initial = [v for k, v in inputs.items() if k != '__initial__']
+                if len(non_initial) == 1:
+                    parent_val = non_initial[0]
+                    if isinstance(parent_val, dict):
+                        for candidate_key in ('text', 'output', 'result', 'content', 'message'):
+                            if candidate_key in parent_val and parent_val[candidate_key] is not None:
+                                raw_left = parent_val[candidate_key]
+                                break
+                    else:
+                        raw_left = parent_val
+            left_value = self._resolve_value(raw_left, merged_inputs, context)
             operator = config.get('operator', '==')
-            right_value = self._resolve_value(config.get('right_value', ''), inputs, context)
+            right_value = self._resolve_value(config.get('right_value', ''), merged_inputs, context)
             
             print(f"🔵 Conditional: left='{left_value}', op='{operator}', right='{right_value}'")
             

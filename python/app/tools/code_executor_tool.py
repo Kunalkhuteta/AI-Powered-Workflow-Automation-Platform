@@ -59,16 +59,21 @@ class CodeExecutorTool(BaseTool):
             print(f"💻 Language: {language}, Timeout: {timeout}s, Code length: {len(code)} chars")
             
             # Prepare input data for the code
+            all_outputs = context.get_all_outputs() if hasattr(context, 'get_all_outputs') else {}
             input_data = self._prepare_input_data(inputs)
             
             start_time = time.time()
             
             if language == 'python':
-                result = self._execute_python(code, input_data, timeout, node_id)
+                result = self._execute_python(code, input_data, timeout, node_id, inputs, all_outputs)
             elif language == 'javascript':
-                result = self._execute_javascript(code, input_data, timeout, node_id)
+                result = self._execute_javascript(code, input_data, timeout, node_id, inputs, all_outputs)
             else:
                 raise ValueError(f"Unsupported language: {language}")
+            
+            if not result.get('success', True):
+                err_msg = result.get('error') or result.get('stderr') or 'Code execution failed'
+                raise ValueError(err_msg)
             
             execution_time = time.time() - start_time
             
@@ -123,7 +128,7 @@ class CodeExecutorTool(BaseTool):
             cleaned[key] = value
         return cleaned
     
-    def _execute_python(self, code: str, input_data: Any, timeout: int, node_id: str) -> Dict:
+    def _execute_python(self, code: str, input_data: Any, timeout: int, node_id: str, inputs: Dict = None, all_outputs: Dict = None) -> Dict:
         """Execute Python code in a restricted environment"""
         
         # Capture stdout and stderr
@@ -176,6 +181,8 @@ class CodeExecutorTool(BaseTool):
             exec_globals = {
                 '__builtins__': safe_builtins,
                 'input_data': input_data,
+                'inputs': inputs or {},
+                'all_outputs': all_outputs or {},
                 'output': None,
                 'json': json,
                 're': re,
@@ -220,7 +227,7 @@ class CodeExecutorTool(BaseTool):
             sys.stdout = old_stdout
             sys.stderr = old_stderr
     
-    def _execute_javascript(self, code: str, input_data: Any, timeout: int, node_id: str) -> Dict:
+    def _execute_javascript(self, code: str, input_data: Any, timeout: int, node_id: str, inputs: Dict = None, all_outputs: Dict = None) -> Dict:
         """
         Execute JavaScript code
         
@@ -234,17 +241,24 @@ class CodeExecutorTool(BaseTool):
         try:
             # Prepare the JS wrapper code
             input_json = json.dumps(input_data, default=str)
+            inputs_json = json.dumps(inputs or {}, default=str)
+            all_outputs_json = json.dumps(all_outputs or {}, default=str)
             
             wrapper_code = f"""
 const inputData = {input_json};
+const inputs = {inputs_json};
+const allOutputs = {all_outputs_json};
 let __output = undefined;
 
-// User code
+// User code (wrapped in IIFE so `return ...` works too!)
 try {{
-    {code}
+    const __fnResult = (() => {{
+        {code}
+    }})();
     
-    // Try to capture return value
-    if (typeof result !== 'undefined') {{
+    if (__fnResult !== undefined) {{
+        __output = __fnResult;
+    }} else if (typeof result !== 'undefined') {{
         __output = result;
     }} else if (typeof output !== 'undefined') {{
         __output = output;

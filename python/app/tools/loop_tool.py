@@ -58,27 +58,28 @@ class LoopTool(BaseTool):
             
             print(f"🔁 Loop type: {loop_type}, max_iter: {max_iterations}, batch: {batch_size}")
             
+            merged_inputs = {**context.get_all_outputs(), **inputs}
             if loop_type == 'forEach':
                 result = self._execute_for_each(
-                    config, inputs, context, node_id,
+                    config, merged_inputs, context, node_id,
                     max_iterations, batch_size, variable_name,
                     continue_on_error, collect_results
                 )
             elif loop_type == 'for':
                 result = self._execute_for_range(
-                    config, inputs, context, node_id,
+                    config, merged_inputs, context, node_id,
                     max_iterations, variable_name,
                     continue_on_error, collect_results
                 )
             elif loop_type == 'while':
                 result = self._execute_while(
-                    config, inputs, context, node_id,
+                    config, merged_inputs, context, node_id,
                     max_iterations, variable_name,
                     continue_on_error, collect_results
                 )
             elif loop_type == 'map':
                 result = self._execute_map(
-                    config, inputs, context, node_id,
+                    config, merged_inputs, context, node_id,
                     max_iterations, batch_size, variable_name,
                     continue_on_error
                 )
