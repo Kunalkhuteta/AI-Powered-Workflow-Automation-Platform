@@ -68,6 +68,10 @@ class WorkflowEdge(BaseModel):
             return 'true'
         elif v in ['false', 'no', '0', 'fail', 'failure']:
             return 'false'
+        elif v in ['loop_body', 'body']:
+            return 'loop_body'
+        elif v in ['loop_done', 'done']:
+            return 'loop_done'
         elif v in ['default', 'normal', '']:
             return 'default'
         

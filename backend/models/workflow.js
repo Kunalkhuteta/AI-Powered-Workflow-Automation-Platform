@@ -49,10 +49,12 @@ const workflowSchema = new mongoose.Schema(
           type: String,
           required: true
         },
-        // NEW: Label for conditional branches
+        // NEW: Label for conditional and loop branches
         label: {
           type: String,
-          enum: ['true', 'false', 'default', ''],
+          lowercase: true,
+          trim: true,
+          enum: ['true', 'false', 'loop_body', 'loop_done', 'default', ''],
           default: 'default'
         },
         // Optional React Flow fields

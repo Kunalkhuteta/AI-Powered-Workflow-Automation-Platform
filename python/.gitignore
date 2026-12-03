@@ -73,3 +73,6 @@ logs/
 *.sqlite3
 
 ReadMe.md
+
+# Runtime generated workflow storage artifacts
+data/
