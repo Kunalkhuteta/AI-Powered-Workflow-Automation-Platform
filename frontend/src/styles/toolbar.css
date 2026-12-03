@@ -1,26 +1,23 @@
 /**
- * Professional Builder Toolbar Styles
- * Modern design with organized actions and theme toggle
+ * Builder Toolbar Styles - Black + Electric Blue + Emerald Green Gradient Theme
  */
 
 .pro-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
+  padding: 10px 22px;
   background: var(--bg-primary);
-  border-bottom: 2px solid var(--border-primary);
+  border-bottom: 1px solid var(--border-primary);
   box-shadow: var(--shadow-sm);
-  position: sticky;
-  top: 0;
-  z-index: 100;
+  z-index: 90;
+  gap: 16px;
 }
 
-/* Left Section */
 .toolbar-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   flex: 1;
   min-width: 0;
 }
@@ -28,102 +25,116 @@
 .toolbar-logo {
   width: 32px;
   height: 32px;
-  background: linear-gradient(135deg, var(--primary-500), var(--primary-600));
-  border-radius: 8px;
+  background: var(--brand-grad);
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
   flex-shrink: 0;
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.28);
 }
 
-/* Workflow Name */
 .workflow-name-container {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
 }
 
 .workflow-name-input {
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
   transition: all 0.2s;
-  max-width: 400px;
+  min-width: 220px;
+  max-width: 340px;
 }
 
 .workflow-name-input:hover {
-  background: var(--bg-hover);
+  background: var(--bg-tertiary);
+  border-color: var(--border-primary);
 }
 
 .workflow-name-input:focus {
   outline: none;
-  background: var(--bg-hover);
-  box-shadow: 0 0 0 2px var(--primary-100);
+  background: var(--bg-tertiary);
+  border-color: var(--primary-400);
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.14);
 }
 
-[data-theme="dark"] .workflow-name-input:focus {
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
-}
-
-.workflow-name-input::placeholder {
-  color: var(--text-tertiary);
-}
-
-/* Status Badge */
 .workflow-status {
   display: flex;
   align-items: center;
-  gap: 6px;
 }
 
 .status-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  transition: all 0.2s;
+  letter-spacing: 0.05em;
+  padding: 4px 9px;
+  border-radius: 999px;
 }
 
 .status-badge.saved {
-  color: var(--success-700);
+  color: var(--success-400);
   background: var(--success-50);
+  border: 1px solid var(--success-200);
 }
 
 .status-badge.saving {
-  color: var(--warning-700);
-  background: var(--warning-50);
+  color: var(--primary-300);
+  background: var(--primary-50);
+  border: 1px solid var(--primary-200);
 }
 
 .status-dot {
-  width: 6px;
-  height: 6px;
-  background: currentColor;
+  width: 7px;
+  height: 7px;
+  background: #4ade80;
   border-radius: 50%;
-  animation: pulse 2s infinite;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+  animation: pulseDot 1.8s infinite;
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+@keyframes pulseDot {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25); }
+  50% { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0.06); }
 }
 
-/* Right Section */
+.toolbar-workflow-select {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-secondary);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 290px;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.toolbar-workflow-select:hover,
+.toolbar-workflow-select:focus {
+  border-color: var(--success-400);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
 .toolbar-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .toolbar-actions {
@@ -134,104 +145,90 @@
 
 .toolbar-divider {
   width: 1px;
-  height: 24px;
+  height: 22px;
   background: var(--border-primary);
 }
 
-/* Toolbar Buttons */
 .toolbar-btn {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  border: none;
+  padding: 8px 15px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
   cursor: pointer;
   transition: all 0.2s;
   white-space: nowrap;
 }
 
-.toolbar-btn svg {
-  flex-shrink: 0;
+.toolbar-btn.btn-secondary {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border-color: var(--border-primary);
+}
+
+.toolbar-btn.btn-secondary:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--primary-400);
+}
+
+.toolbar-btn.btn-primary {
+  background: var(--blue-grad);
+  color: #ffffff;
+  box-shadow: var(--shadow-glow-blue);
+}
+
+.toolbar-btn.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.toolbar-btn.btn-success {
+  background: var(--green-grad);
+  color: #ffffff;
+  box-shadow: var(--shadow-glow-green);
+}
+
+.toolbar-btn.btn-success:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
 }
 
 .toolbar-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
-/* Button Variants */
-.btn-primary {
-  background: var(--primary-500);
-  color: white;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--primary-600);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
-}
-
-.btn-secondary {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  border: 1px solid var(--border-primary);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: var(--bg-hover);
-  border-color: var(--border-secondary);
-}
-
-.btn-success {
-  background: var(--success-500);
-  color: white;
-}
-
-.btn-success:hover:not(:disabled) {
-  background: var(--success-600);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
-}
-
-/* Button Spinner */
 .btn-spinner {
   width: 14px;
   height: 14px;
   border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: white;
+  border-top-color: #ffffff;
   border-radius: 50%;
-  animation: spin 0.6s linear infinite;
+  animation: spin 0.7s linear infinite;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+/* Live Execution Drawer inside Builder */
+.builder-exec-drawer {
+  width: 450px;
+  border-left: 1px solid var(--border-primary);
+  height: 100%;
+  overflow: hidden;
+  z-index: 40;
+  position: relative;
 }
 
-/* Responsive */
-@media (max-width: 1024px) {
-  .toolbar-btn span {
-    display: none;
-  }
-  
-  .toolbar-btn {
-    padding: 8px;
-  }
-}
-
-@media (max-width: 768px) {
-  .pro-toolbar {
-    padding: 8px 12px;
-  }
-  
-  .workflow-name-input {
-    font-size: 14px;
-    max-width: 200px;
-  }
-  
-  .toolbar-actions {
-    gap: 4px;
-  }
+.builder-exec-drawer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--brand-grad);
+  z-index: 5;
 }

@@ -1,6 +1,5 @@
 /**
- * BuilderToolbar - WITHOUT ThemeProvider
- * Simple theme toggle that works standalone
+ * BuilderToolbar - Enhanced with Saved Workflow Switcher & Live Execution Controls
  */
 
 import React, { useState } from 'react';
@@ -8,34 +7,24 @@ import React, { useState } from 'react';
 const BuilderToolbar = ({
   workflowName,
   onNameChange,
+  savedWorkflows = [],
+  currentWorkflowId,
+  onSelectWorkflow,
   onNew,
   onSave,
   onTemplates,
   onExecute,
+  onToggleResults,
+  hasResults,
+  showResults,
   isSaving,
+  isExecuting,
   canExecute,
 }) => {
-  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
-
-  const toggleTheme = () => {
-    const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
-    document.documentElement.setAttribute('data-theme', newTheme);
-    localStorage.setItem('theme', newTheme);
-  };
-
   return (
     <div className="pro-toolbar">
       {/* Left Section - Workflow Info */}
       <div className="toolbar-left">
-        <div className="toolbar-logo">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-            <path d="M2 17l10 5 10-5"/>
-            <path d="M2 12l10 5 10-5"/>
-          </svg>
-        </div>
-        
         <div className="workflow-name-container">
           <input
             type="text"
@@ -46,29 +35,60 @@ const BuilderToolbar = ({
             spellCheck="false"
           />
           <div className="workflow-status">
-            {isSaving ? (
+            {isExecuting ? (
+              <span className="status-badge saving">
+                <span className="status-dot"></span> Executing Live...
+              </span>
+            ) : isSaving ? (
               <span className="status-badge saving">
                 <span className="status-dot"></span> Saving...
               </span>
-            ) : (
+            ) : currentWorkflowId ? (
               <span className="status-badge saved">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                   <polyline points="20 6 9 17 4 12"/>
                 </svg>
                 Saved
               </span>
+            ) : (
+              <span className="status-badge saving">
+                Unsaved Draft
+              </span>
             )}
           </div>
         </div>
+
+        {savedWorkflows.length > 0 && onSelectWorkflow && (
+          <select
+            className="toolbar-workflow-select"
+            value={currentWorkflowId || ''}
+            onChange={(e) => {
+              if (e.target.value) {
+                onSelectWorkflow(e.target.value);
+              }
+            }}
+            title="Switch between saved workflows"
+          >
+            <option value="" disabled>
+              Select Saved Workflow ({savedWorkflows.length})
+            </option>
+            {savedWorkflows.map((wf) => (
+              <option key={wf._id} value={wf._id}>
+                {wf.name} ({wf.nodes?.length || 0} nodes)
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {/* Right Section - Actions */}
       <div className="toolbar-right">
         <div className="toolbar-actions">
-          <button 
-            onClick={onNew} 
+          <button
+            onClick={onNew}
             className="toolbar-btn btn-secondary"
-            title="Create new workflow (Ctrl+N)"
+            title="Create new blank workflow"
+            disabled={isExecuting}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -79,10 +99,11 @@ const BuilderToolbar = ({
             <span>New</span>
           </button>
 
-          <button 
-            onClick={onTemplates} 
+          <button
+            onClick={onTemplates}
             className="toolbar-btn btn-secondary"
-            title="Browse templates"
+            title="Browse multi-tool templates"
+            disabled={isExecuting}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="3" y="3" width="7" height="7"/>
@@ -93,13 +114,23 @@ const BuilderToolbar = ({
             <span>Templates</span>
           </button>
 
+          {hasResults && (
+            <button
+              onClick={onToggleResults}
+              className={`toolbar-btn ${showResults ? 'btn-primary' : 'btn-secondary'}`}
+              title="Toggle execution output panel"
+            >
+              <span>{showResults ? 'Hide Inspector' : 'Inspector'}</span>
+            </button>
+          )}
+
           <div className="toolbar-divider"></div>
 
-          <button 
-            onClick={onSave} 
+          <button
+            onClick={onSave}
             className="toolbar-btn btn-primary"
-            disabled={isSaving}
-            title="Save workflow (Ctrl+S)"
+            disabled={isSaving || isExecuting}
+            title="Save workflow"
           >
             {isSaving ? (
               <>
@@ -118,45 +149,27 @@ const BuilderToolbar = ({
             )}
           </button>
 
-          <button 
+          <button
             onClick={onExecute}
             className="toolbar-btn btn-success"
-            disabled={!canExecute}
-            title="Run workflow (Ctrl+Enter)"
+            disabled={!canExecute || isExecuting}
+            title="Auto-save & execute workflow live on canvas"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polygon points="5 3 19 12 5 21 5 3"/>
-            </svg>
-            <span>Run</span>
+            {isExecuting ? (
+              <>
+                <span className="btn-spinner"></span>
+                <span>Running...</span>
+              </>
+            ) : (
+              <>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+                <span>Run Live</span>
+              </>
+            )}
           </button>
         </div>
-
-        <div className="toolbar-divider"></div>
-
-        {/* Simple Theme Toggle */}
-        <button 
-          onClick={toggleTheme}
-          className="theme-toggle-btn"
-          title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-        >
-          {theme === 'light' ? (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-            </svg>
-          ) : (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="5"/>
-              <line x1="12" y1="1" x2="12" y2="3"/>
-              <line x1="12" y1="21" x2="12" y2="23"/>
-              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
-              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-              <line x1="1" y1="12" x2="3" y2="12"/>
-              <line x1="21" y1="12" x2="23" y2="12"/>
-              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
-              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-            </svg>
-          )}
-        </button>
       </div>
     </div>
   );
