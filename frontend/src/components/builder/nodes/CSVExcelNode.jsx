@@ -1,70 +1,35 @@
-/**
- * CSVExcelNode.jsx - Visual node for CSV/Excel operations
- */
-
 import React from 'react';
 import { Handle, Position } from 'reactflow';
+import '../../../styles/nodes.css';
 
 const CSVExcelNode = ({ data, selected }) => {
   const config = data.config || {};
   const operation = config.operation || 'read_csv';
-  
-  // Determine file type
   const isExcel = operation.includes('excel');
-  const isRead = operation.includes('read');
-  
-  // Operation styles
-  const getStyle = () => {
-    if (isRead) {
-      return { color: '#22c55e', icon: '📄', label: isExcel ? 'EXCEL' : 'CSV' };
-    } else {
-      return { color: '#3b82f6', icon: '📝', label: isExcel ? 'EXCEL' : 'CSV' };
-    }
-  };
-  
-  const style = getStyle();
-  
+  const isRead = operation.includes('read') || operation.includes('parse');
+  const customTitle = data.label && !data.label.endsWith('Node') ? data.label : 'CSV / Excel';
+
   return (
     <div className={`pro-node csv-excel-node ${selected ? 'selected' : ''}`}>
-      <Handle 
-        type="target" 
-        position={Position.Top}
-        className="node-handle node-handle-target"
-      />
-      
-      <div className="node-icon csv-excel-icon">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="16" y1="13" x2="8" y2="13"/>
-          <line x1="16" y1="17" x2="8" y2="17"/>
-          <polyline points="10 9 9 9 8 9"/>
-        </svg>
-      </div>
-      
-      <div className="node-content">
-        <div className="node-title">CSV/Excel</div>
-        <div className="node-subtitle">
-          {isRead ? 'Parse file' : 'Generate file'}
+      <Handle type="target" position={Position.Top} className="node-handle node-handle-target" />
+      <div className="pro-node-main">
+        <div className="node-icon csv-excel-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="3" y1="15" x2="21" y2="15" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+          </svg>
+        </div>
+        <div className="node-content">
+          <div className="node-title">{customTitle}</div>
+          <div className="node-subtitle">
+            {config.filename || (isRead ? 'Parse tabular data' : 'Export tabular file')}
+          </div>
         </div>
       </div>
-      
-      <div 
-        className="node-badge" 
-        style={{
-          background: `${style.color}20`,
-          color: style.color,
-          borderColor: `${style.color}40`
-        }}
-      >
-        {style.icon} {style.label}
-      </div>
-      
-      <Handle 
-        type="source" 
-        position={Position.Bottom}
-        className="node-handle node-handle-source"
-      />
+      <div className="node-badge">{isExcel ? 'XLSX' : 'CSV'}</div>
+      <Handle type="source" position={Position.Bottom} className="node-handle node-handle-source" />
     </div>
   );
 };
