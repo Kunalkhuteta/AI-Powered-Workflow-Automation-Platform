@@ -4,6 +4,7 @@ Auto-populates edge labels from sourceHandle to ensure branching works
 """
 
 from typing import Dict, Any, List, Set, Tuple, Optional
+import asyncio
 import time
 from datetime import datetime
 
@@ -143,7 +144,8 @@ class WorkflowExecutor:
                 node_id=node_id,
                 node_map=node_map,
                 parser=parser,
-                edges=edges
+                edges=edges,
+                skipped_nodes=skipped_nodes
             )
             
             if should_skip:
@@ -189,38 +191,41 @@ class WorkflowExecutor:
         node_id: str,
         node_map: Dict[str, WorkflowNode],
         parser: DAGParser,
-        edges: List
+        edges: List,
+        skipped_nodes: Optional[List[str]] = None
     ) -> Tuple[bool, str]:
-        """Determine if node should be skipped due to conditional branching"""
+        """Determine if node should be skipped due to conditional/loop branching (including transitive skips)"""
         
-        # Get parent nodes
+        skipped_set = set(skipped_nodes or [])
         dependencies = parser.get_dependencies(node_id)
         
         if not dependencies:
             return False, ""
         
-        # Check each parent
+        blocked_reasons = []
+        active_parents = 0
+
         for parent_id in dependencies:
+            if parent_id in skipped_set:
+                blocked_reasons.append(f"Parent '{parent_id}' was skipped")
+                continue
+
             parent_node = node_map.get(parent_id)
-            
-            if not parent_node or parent_node.type not in ['conditional', 'loop']:
-                continue
-            
-            # Parent is conditional or loop - check if we should skip
-            active_branch = self.active_branches.get(parent_id)
-            
-            if not active_branch:
-                continue
-            
-            # Get edge branch
-            edge_branch = self._get_edge_branch(parent_id, node_id, edges)
-            
-            print(f"🔍 Node {node_id}: parent={parent_id}, active={active_branch}, edge={edge_branch}")
-            
-            # Skip if edge doesn't match active branch
-            if edge_branch and edge_branch != active_branch:
-                # For loops, 'loop_body' and 'loop_done' are the valid labels
-                return True, f"Not on active '{active_branch}' branch (edge is '{edge_branch}')"
+            if parent_node and parent_node.type in ['conditional', 'loop']:
+                active_branch = self.active_branches.get(parent_id)
+                edge_branch = self._get_edge_branch(parent_id, node_id, edges)
+                print(f"🔍 Node {node_id}: parent={parent_id}, active={active_branch}, edge={edge_branch}")
+                if active_branch and edge_branch and edge_branch != active_branch:
+                    blocked_reasons.append(
+                        f"Not on active '{active_branch}' branch (edge is '{edge_branch}')"
+                    )
+                    continue
+
+            active_parents += 1
+
+        # Skip if every incoming path to this node was skipped or on an inactive branch
+        if active_parents == 0 and blocked_reasons:
+            return True, "; ".join(blocked_reasons)
         
         return False, ""
     
@@ -292,7 +297,10 @@ class WorkflowExecutor:
             
             inputs = context.get_node_inputs(node_id, dependencies)
             
-            output = tool.execute(
+            # Run synchronous tool execution in a worker thread so blocking I/O
+            # (HTTP requests, delays, subprocesses, file/PDF ops) never blocks FastAPI's event loop
+            output = await asyncio.to_thread(
+                tool.execute,
                 node_id=node_id,
                 config=node.config,
                 inputs=inputs,

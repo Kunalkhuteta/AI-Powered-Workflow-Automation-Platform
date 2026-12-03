@@ -9,6 +9,8 @@ Responsibility: Manage execution state and data flow between nodes
 
 from typing import Any, Dict, Optional, List
 from datetime import datetime
+import re
+import json
 
 
 class ExecutionContext:
@@ -129,6 +131,68 @@ class ExecutionContext:
             k: v for k, v in self._node_outputs.items() 
             if k != "__initial__"
         }
+
+    def get_nested_value(self, path: str, extra_data: Optional[Dict[str, Any]] = None) -> Any:
+        """
+        Resolve a dot-notated path like 'node_1.output.total' or 'node_2.rows.0.name'
+        across all executed node outputs (and optional extra_data).
+        """
+        merged: Dict[str, Any] = {**self.get_all_outputs()}
+        if extra_data:
+            merged.update(extra_data)
+
+        parts = [p for p in path.strip().split('.') if p != '']
+        current: Any = merged
+
+        for part in parts:
+            if isinstance(current, dict):
+                if part in current:
+                    current = current[part]
+                else:
+                    return None
+            elif isinstance(current, list) and part.isdigit():
+                idx = int(part)
+                if 0 <= idx < len(current):
+                    current = current[idx]
+                else:
+                    return None
+            else:
+                return None
+
+        return current
+
+    def replace_placeholders(self, value: Any, extra_data: Optional[Dict[str, Any]] = None) -> Any:
+        """
+        Recursively resolve {{node_id.field}} placeholders in strings, dicts, and lists.
+        If value is a single exact placeholder (e.g. '{{node_1.rows}}'), returns the
+        underlying Python object (list/dict/number/bool) directly; otherwise interpolates as text.
+        """
+        if isinstance(value, dict):
+            return {k: self.replace_placeholders(v, extra_data) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self.replace_placeholders(item, extra_data) for item in value]
+        if not isinstance(value, str) or '{{' not in value:
+            return value
+
+        pattern = r'\{\{([^}]+)\}\}'
+        matches = re.findall(pattern, value)
+        if not matches:
+            return value
+
+        if value.strip() == f"{{{{{matches[0]}}}}}":
+            resolved = self.get_nested_value(matches[0].strip(), extra_data)
+            return resolved if resolved is not None else value
+
+        result = value
+        for match in matches:
+            resolved = self.get_nested_value(match.strip(), extra_data)
+            if resolved is not None:
+                if isinstance(resolved, (dict, list)):
+                    replacement = json.dumps(resolved)
+                else:
+                    replacement = str(resolved)
+                result = result.replace(f"{{{{{match}}}}}", replacement)
+        return result
     
     def get_metadata(self) -> Dict[str, Any]:
         """
