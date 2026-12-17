@@ -8,7 +8,30 @@
  */
 
 const User = require('../models/user');
+const Workflow = require('../models/workflow');
+const starterWorkflows = require('../config/starterWorkflows');
 const { asyncHandler } = require('../middleware/errorHandling.middleware');
+
+/**
+ * Seed default starter workflows when a user has no workflows yet.
+ * @param {import('mongoose').Types.ObjectId} userId
+ */
+const ensureStarterWorkflows = async (userId) => {
+  try {
+    const existingCount = await Workflow.countDocuments({ userId });
+    if (existingCount > 0 || starterWorkflows.length === 0) {
+      return;
+    }
+
+    const docs = starterWorkflows.map((wf) => ({
+      ...wf,
+      userId,
+    }));
+    await Workflow.insertMany(docs);
+  } catch (err) {
+    console.error('Failed to seed starter workflows:', err.message);
+  }
+};
 
 /**
  * @desc    Register new user
@@ -36,6 +59,9 @@ const register = asyncHandler(async (req, res) => {
     email,
     password,
   });
+
+  // Seed default starter workflows for the new user
+  await ensureStarterWorkflows(user._id);
 
   // Generate JWT token
   const token = user.generateAuthToken();
@@ -95,6 +121,9 @@ const login = asyncHandler(async (req, res) => {
       message: 'Invalid email or password',
     });
   }
+
+  // Ensure user has starter workflows if they currently have none
+  await ensureStarterWorkflows(user._id);
 
   // Generate JWT token
   const token = user.generateAuthToken();
