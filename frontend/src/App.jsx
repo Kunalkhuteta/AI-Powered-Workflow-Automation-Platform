@@ -87,8 +87,12 @@ const AuthScreen = ({ onLogin }) => {
         setTimeout(() => onLogin(), 1200);
       }
     } catch (err) {
+      const apiErrors = err.response?.data?.errors;
+      const detailedMessage = Array.isArray(apiErrors) && apiErrors.length > 0
+        ? apiErrors.map((e) => e.message).join(" ")
+        : err.response?.data?.message;
       setError(
-        err.response?.data?.message ||
+        detailedMessage ||
           `${mode === "login" ? "Login" : "Registration"} failed. Please try again.`
       );
     } finally {

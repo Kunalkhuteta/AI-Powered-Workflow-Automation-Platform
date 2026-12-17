@@ -26,10 +26,14 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestUrl = error.config?.url || '';
+    const isAuthEndpoint = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
+    if (error.response?.status === 401 && !isAuthEndpoint) {
       // Token expired or invalid
       localStorage.removeItem('token');
-      window.location.href = '/';
+      if (window.location.pathname !== '/') {
+        window.location.href = '/';
+      }
     }
     return Promise.reject(error);
   }
@@ -46,8 +50,14 @@ export const apiService = {
     return response;
   },
   
-  register: (name, email, password) => 
-    api.post('/auth/register', { name, email, password }),
+  register: async (name, email, password) => {
+    const response = await api.post('/auth/register', { name, email, password });
+    // Save token after registration so immediate authenticated requests succeed
+    if (response.data?.data?.token) {
+      localStorage.setItem('token', response.data.data.token);
+    }
+    return response;
+  },
 
   // Workflows
   getWorkflows: () => api.get('/workflows'),
