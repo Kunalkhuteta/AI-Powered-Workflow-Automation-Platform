@@ -25,6 +25,7 @@ import NodePalette from "./Nodepalette";
 import NodeConfigPanel from "./Nodeconfigpanel";
 import BuilderToolbar from "./BuilderToolbar";
 import TemplatesPanel from "./TemplatesPanel";
+import StarterGuide from "./StarterGuide";
 import StructuredNodeOutput, {
   extractDownloadableArtifacts,
   triggerArtifactDownload,
@@ -126,6 +127,9 @@ const WorkflowBuilder = () => {
   const [selectedNode, setSelectedNode] = useState(null);
   const [showConfigPanel, setShowConfigPanel] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [showGuide, setShowGuide] = useState(
+    () => localStorage.getItem("wf_starter_guide_dismissed") !== "true"
+  );
   const [workflowName, setWorkflowName] = useState("Untitled Workflow");
   const [workflowDescription, setWorkflowDescription] = useState("Created with visual builder");
   const [workflowId, setWorkflowId] = useState(null);
@@ -736,6 +740,18 @@ const WorkflowBuilder = () => {
         isSaving={isSaving}
         isExecuting={isExecuting}
         canExecute={nodes.length > 0}
+        showGuide={showGuide}
+        onToggleGuide={() => {
+          setShowGuide((prev) => {
+            const next = !prev;
+            if (next) {
+              localStorage.removeItem("wf_starter_guide_dismissed");
+            } else {
+              localStorage.setItem("wf_starter_guide_dismissed", "true");
+            }
+            return next;
+          });
+        }}
       />
 
       <div className="builder-content">
@@ -761,6 +777,24 @@ const WorkflowBuilder = () => {
               <MiniMap />
             </ReactFlow>
           </ReactFlowProvider>
+
+          {showGuide && (
+            <StarterGuide
+              savedWorkflows={savedWorkflows}
+              currentWorkflowId={workflowId}
+              hasNodes={nodes.length > 0}
+              isExecuting={isExecuting}
+              hasResults={!!execResults}
+              showInspector={showExecDrawer}
+              onSelectWorkflow={(id) => navigate(`/builder/${id}`)}
+              onExecute={executeWorkflowLive}
+              onOpenInspector={() => setShowExecDrawer(true)}
+              onDismiss={() => {
+                setShowGuide(false);
+                localStorage.setItem("wf_starter_guide_dismissed", "true");
+              }}
+            />
+          )}
         </div>
 
         {showConfigPanel && selectedNode && (

@@ -272,3 +272,186 @@
 [data-theme="light"] .template-badge-chip {
   color: var(--success-600);
 }
+
+/* =========================================================
+   Starter Guide (Interactive Step Instructor)
+   ========================================================= */
+.starter-guide {
+  position: absolute;
+  bottom: 18px;
+  left: 68px;
+  width: 330px;
+  max-width: calc(100% - 90px);
+  z-index: 20;
+  background: var(--glass-bg, rgba(15, 23, 42, 0.92));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-secondary);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  color: var(--text-primary);
+}
+
+.starter-guide-collapsed {
+  width: auto;
+  border-radius: 999px;
+}
+
+.starter-guide-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.starter-guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-primary);
+  background: var(--bg-primary);
+}
+
+.starter-guide-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.starter-guide-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+}
+
+.starter-guide-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.starter-guide-icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.starter-guide-icon-btn:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.starter-guide-steps {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.starter-step {
+  display: flex;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  opacity: 0.75;
+  transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.starter-step.active {
+  opacity: 1;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25);
+}
+
+.starter-step.done {
+  opacity: 0.92;
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.starter-step-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-primary);
+}
+
+.starter-step.active .starter-step-badge {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.starter-step.done .starter-step-badge {
+  background: #10b981;
+  color: #ffffff;
+  border-color: #10b981;
+}
+
+.starter-step-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.starter-step-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.starter-step-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.starter-step-action {
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: none;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.starter-step-action:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.starter-step-action-green {
+  background: #10b981;
+}

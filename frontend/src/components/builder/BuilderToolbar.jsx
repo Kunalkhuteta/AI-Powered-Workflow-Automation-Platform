@@ -20,6 +20,8 @@ const BuilderToolbar = ({
   isSaving,
   isExecuting,
   canExecute,
+  showGuide,
+  onToggleGuide,
 }) => {
   return (
     <div className="pro-toolbar">
@@ -112,6 +114,14 @@ const BuilderToolbar = ({
               <rect x="3" y="14" width="7" height="7"/>
             </svg>
             <span>Templates</span>
+          </button>
+
+          <button
+            onClick={onToggleGuide}
+            className={`toolbar-btn ${showGuide ? 'btn-primary' : 'btn-secondary'}`}
+            title="Toggle Quick Start Guide"
+          >
+            <span>Guide</span>
           </button>
 
           {hasResults && (
