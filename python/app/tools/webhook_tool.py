@@ -5,6 +5,8 @@ Send HTTP requests to external webhooks and APIs
 
 from app.tools.base import BaseTool
 from typing import Any, Dict, Optional
+import os
+import re
 import requests
 import json
 from datetime import datetime
@@ -61,6 +63,9 @@ class WebhookTool(BaseTool):
             # Resolve URL, headers, and body across full workflow context
             merged_inputs = {**(context.get_all_outputs() if hasattr(context, 'get_all_outputs') else {}), **inputs}
             url = self._resolve_placeholders(url, merged_inputs)
+            # Rewrite local demo URLs to the active server port (e.g., Render's $PORT)
+            active_port = os.getenv("PORT", "8000")
+            url = re.sub(r"^https?://(localhost|127\.0\.0\.1):8000(?=/|$)", f"http://127.0.0.1:{active_port}", url)
 
             # Prepare body
             request_body = self._prepare_body(body, merged_inputs, include_inputs)

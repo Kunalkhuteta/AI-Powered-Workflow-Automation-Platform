@@ -8,6 +8,8 @@ Responsibility: Make HTTP requests to external APIs
 """
 
 from typing import Any, Dict
+import os
+import re
 import time
 import requests
 from app.tools.base import BaseTool, ToolExecutionError
@@ -68,6 +70,9 @@ class HTTPTool(BaseTool):
             
             # Replace placeholders in URL, headers, and body across full workflow context
             url = context.replace_placeholders(url, inputs)
+            # Rewrite local demo URLs to the active server port (e.g., Render's $PORT)
+            active_port = os.getenv("PORT", "8000")
+            url = re.sub(r"^https?://(localhost|127\.0\.0\.1):8000(?=/|$)", f"http://127.0.0.1:{active_port}", url)
             headers = context.replace_placeholders(headers, inputs)
             body = context.replace_placeholders(body, inputs)
             

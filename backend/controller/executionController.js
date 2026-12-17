@@ -11,8 +11,13 @@ const Workflow = require('../models/workflow');
 const { asyncHandler } = require('../middleware/errorHandling.middleware');
 const axios = require('axios');
  
-// Python execution engine URL
-const EXECUTION_ENGINE_URL = process.env.EXECUTION_ENGINE_URL || 'http://localhost:8000';
+// Python execution engine URL (strip trailing slashes and ensure protocol)
+const rawEngineUrl = (process.env.EXECUTION_ENGINE_URL || 'http://localhost:8000')
+  .trim()
+  .replace(/\/+$/, '');
+const EXECUTION_ENGINE_URL = /^https?:\/\//i.test(rawEngineUrl)
+  ? rawEngineUrl
+  : `http://${rawEngineUrl}`;
 
 /**
  * @desc    Execute workflow
@@ -86,10 +91,14 @@ const executeWorkflow = asyncHandler(async (req, res) => {
       });
     } else if (error.request) {
       // Request was made but no response received
+      console.error(
+        `❌ Execution engine unreachable at ${EXECUTION_ENGINE_URL}:`,
+        error.code || error.message
+      );
       return res.status(503).json({
         success: false,
         message: 'Execution engine unavailable',
-        error: 'Could not connect to execution engine',
+        error: `Could not connect to execution engine (${error.code || error.message})`,
       });
     } else {
       // Other errors
