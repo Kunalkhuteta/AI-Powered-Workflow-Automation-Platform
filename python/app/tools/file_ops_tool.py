@@ -95,7 +95,7 @@ class FileOpsTool(BaseTool):
             elif action == "upload":
                 source_path = config.get("source_path", "")
                 if isinstance(source_path, str):
-                    source_path = context.replace_placeholders(source_path)
+                    source_path = str(context.replace_placeholders(source_path, inputs))
                     
                 if not source_path or not os.path.exists(source_path):
                      raise ToolExecutionError(self.tool_name, node_id, f"Source file not found: {source_path}")
@@ -106,7 +106,7 @@ class FileOpsTool(BaseTool):
             elif action == "download":
                 dest_path = config.get("destination_path", "")
                 if isinstance(dest_path, str):
-                    dest_path = context.replace_placeholders(dest_path)
+                    dest_path = str(context.replace_placeholders(dest_path, inputs))
                     
                 if not dest_path:
                     raise ToolExecutionError(self.tool_name, node_id, "Destination path required for download")

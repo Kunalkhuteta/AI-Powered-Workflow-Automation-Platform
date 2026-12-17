@@ -43,7 +43,7 @@ class ImageTool(BaseTool):
         filename = config.get("filename", "")
         
         if filename and isinstance(filename, str):
-            filename = context.replace_placeholders(filename)
+            filename = str(context.replace_placeholders(filename, inputs))
             
         if not filename:
              raise ToolExecutionError(self.tool_name, node_id, "Filename is required")
@@ -58,7 +58,7 @@ class ImageTool(BaseTool):
 
         out_filename = config.get("output_filename", f"edited_{filename}")
         if out_filename and isinstance(out_filename, str):
-            out_filename = context.replace_placeholders(out_filename)
+            out_filename = str(context.replace_placeholders(out_filename, inputs))
             
         out_filepath = os.path.join(self.base_dir, out_filename)
         
@@ -100,13 +100,18 @@ class ImageTool(BaseTool):
 
                 edited_img.save(out_filepath)
                 
+            clean_out = os.path.basename(out_filename)
             return {
+                "type": "image_artifact",
                 "action": action, 
                 "original_file": filename, 
-                "output_file": out_filename,
+                "output_file": clean_out,
+                "filename": clean_out,
                 "status": "success",
                 "width": edited_img.width,
-                "height": edited_img.height
+                "height": edited_img.height,
+                "download_url": f"http://localhost:8000/api/files/download/{clean_out}",
+                "preview_url": f"http://localhost:8000/api/files/preview/{clean_out}",
             }
 
         except Exception as e:

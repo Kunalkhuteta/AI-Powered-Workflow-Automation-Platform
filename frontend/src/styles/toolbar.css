@@ -175,25 +175,27 @@
 }
 
 .toolbar-btn.btn-primary {
-  background: var(--blue-grad);
-  color: #ffffff;
-  box-shadow: var(--shadow-glow-blue);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border-color: var(--border-secondary);
 }
 
 .toolbar-btn.btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  filter: brightness(1.08);
+  background: var(--bg-hover);
+  border-color: var(--primary-400);
 }
 
 .toolbar-btn.btn-success {
-  background: var(--green-grad);
+  background: linear-gradient(135deg, #ff6d5a 0%, #ea5440 100%);
   color: #ffffff;
-  box-shadow: var(--shadow-glow-green);
+  box-shadow: 0 6px 20px rgba(255, 109, 90, 0.35);
 }
 
 .toolbar-btn.btn-success:hover:not(:disabled) {
   transform: translateY(-1px);
   filter: brightness(1.08);
+  box-shadow: 0 8px 24px rgba(255, 109, 90, 0.45);
 }
 
 .toolbar-btn:disabled {

@@ -21,8 +21,8 @@
   flex: 1;
   position: relative;
   background:
-    radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.11) 0%, transparent 46%),
-    radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.11) 0%, transparent 46%),
+    radial-gradient(circle at 18% 18%, rgba(255, 109, 90, 0.06) 0%, transparent 45%),
+    radial-gradient(circle at 82% 82%, rgba(59, 130, 246, 0.06) 0%, transparent 45%),
     var(--reactflow-bg);
 }
 

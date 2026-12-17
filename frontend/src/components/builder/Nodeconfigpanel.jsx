@@ -436,7 +436,7 @@ const NodeConfigPanel = ({ node, onClose, onUpdate, onDelete }) => {
               </select>
             </div>
 
-            {config.operation === "extract" && (
+            {(config.operation || "extract") === "extract" && (
               <div className="form-group">
                 <label>Fields to Extract (comma-separated)</label>
                 <input
@@ -635,43 +635,48 @@ const NodeConfigPanel = ({ node, onClose, onUpdate, onDelete }) => {
                 >
                   <option value="postgresql">PostgreSQL</option>
                   <option value="mysql">MySQL</option>
+                  <option value="sqlite">SQLite (Built-in Local DB)</option>
                 </select>
               </div>
 
-              <div className="form-group">
-                <label>Host *</label>
-                <input
-                  type="text"
-                  value={config.connection?.host || ""}
-                  onChange={(e) =>
-                    handleChange("connection", {
-                      ...(config.connection || {}),
-                      host: e.target.value,
-                    })
-                  }
-                  placeholder="localhost"
-                />
-              </div>
+              {config.connection?.type !== "sqlite" && (
+                <>
+                  <div className="form-group">
+                    <label>Host *</label>
+                    <input
+                      type="text"
+                      value={config.connection?.host || ""}
+                      onChange={(e) =>
+                        handleChange("connection", {
+                          ...(config.connection || {}),
+                          host: e.target.value,
+                        })
+                      }
+                      placeholder="localhost"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Port</label>
+                    <input
+                      type="number"
+                      value={
+                        config.connection?.port ||
+                        (config.connection?.type === "mysql" ? 3306 : 5432)
+                      }
+                      onChange={(e) =>
+                        handleChange("connection", {
+                          ...(config.connection || {}),
+                          port: parseInt(e.target.value) || 5432,
+                        })
+                      }
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="form-group">
-                <label>Port</label>
-                <input
-                  type="number"
-                  value={
-                    config.connection?.port ||
-                    (config.connection?.type === "mysql" ? 3306 : 5432)
-                  }
-                  onChange={(e) =>
-                    handleChange("connection", {
-                      ...(config.connection || {}),
-                      port: parseInt(e.target.value) || 5432,
-                    })
-                  }
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Database Name *</label>
+                <label>{config.connection?.type === "sqlite" ? "SQLite DB Filename *" : "Database Name *"}</label>
                 <input
                   type="text"
                   value={config.connection?.database || ""}
@@ -681,39 +686,43 @@ const NodeConfigPanel = ({ node, onClose, onUpdate, onDelete }) => {
                       database: e.target.value,
                     })
                   }
-                  placeholder="my_database"
+                  placeholder={config.connection?.type === "sqlite" ? "workflow.db" : "my_database"}
                 />
               </div>
 
-              <div className="form-group">
-                <label>Username *</label>
-                <input
-                  type="text"
-                  value={config.connection?.user || ""}
-                  onChange={(e) =>
-                    handleChange("connection", {
-                      ...(config.connection || {}),
-                      user: e.target.value,
-                    })
-                  }
-                  placeholder="postgres"
-                />
-              </div>
+              {config.connection?.type !== "sqlite" && (
+                <>
+                  <div className="form-group">
+                    <label>Username *</label>
+                    <input
+                      type="text"
+                      value={config.connection?.user || ""}
+                      onChange={(e) =>
+                        handleChange("connection", {
+                          ...(config.connection || {}),
+                          user: e.target.value,
+                        })
+                      }
+                      placeholder="postgres"
+                    />
+                  </div>
 
-              <div className="form-group">
-                <label>Password *</label>
-                <input
-                  type="password"
-                  value={config.connection?.password || ""}
-                  onChange={(e) =>
-                    handleChange("connection", {
-                      ...(config.connection || {}),
-                      password: e.target.value,
-                    })
-                  }
-                  placeholder="••••••••"
-                />
-              </div>
+                  <div className="form-group">
+                    <label>Password *</label>
+                    <input
+                      type="password"
+                      value={config.connection?.password || ""}
+                      onChange={(e) =>
+                        handleChange("connection", {
+                          ...(config.connection || {}),
+                          password: e.target.value,
+                        })
+                      }
+                      placeholder="••••••••"
+                    />
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Operation Settings */}
@@ -735,7 +744,7 @@ const NodeConfigPanel = ({ node, onClose, onUpdate, onDelete }) => {
               </div>
 
               {/* SELECT Operation */}
-              {config.operation === "select" && (
+              {(config.operation || "select") === "select" && (
                 <>
                   <div className="form-group">
                     <label>Table Name *</label>
@@ -1058,7 +1067,7 @@ Or use placeholder:
               </div>
             )}
 
-            {(config.operation === "read_csv" ||
+            {((config.operation || "read_csv") === "read_csv" ||
               config.operation === "read_excel") && (
               <div className="form-group">
                 <label>File Path</label>
@@ -1141,7 +1150,7 @@ Or: {{node_1.rows}}`}
               </select>
             </div>
 
-            {config.provider === "smtp" && (
+            {(config.provider || "smtp") === "smtp" && (
               <>
                 <div className="form-group">
                   <label>SMTP Host</label>
@@ -1682,7 +1691,7 @@ Or: {{node_1.rows}}`}
                 </select>
               </div>
 
-              {config.image_source === "url" && (
+              {(config.image_source || "url") === "url" && (
                 <div className="form-group">
                   <label>Image URL *</label>
                   <input
@@ -1738,7 +1747,7 @@ Or: {{node_1.rows}}`}
             <div className="form-section">
               <h4>AI Settings</h4>
 
-              {(config.operation === "analyze" || config.operation === "describe" || config.operation === "compare") && (
+              {((config.operation || "analyze") === "analyze" || config.operation === "describe" || config.operation === "compare") && (
                 <div className="form-group">
                   <label>Prompt</label>
                   <textarea
@@ -1924,7 +1933,7 @@ Or: {{node_1.rows}}`}
               />
             </div>
 
-            {config.action === "extract_text" && (
+            {(config.action || "extract_text") === "extract_text" && (
               <div className="form-group">
                 <label>Max Pages</label>
                 <input
@@ -1986,7 +1995,7 @@ Or: {{node_1.rows}}`}
               />
             </div>
 
-            {config.action === "resize" && (
+            {(config.action || "resize") === "resize" && (
               <div className="form-row">
                 <div className="form-group">
                   <label>Width</label>

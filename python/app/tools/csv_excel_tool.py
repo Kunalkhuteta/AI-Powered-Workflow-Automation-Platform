@@ -105,8 +105,14 @@ class CSVExcelTool(BaseTool):
             else:
                 csv_text = file_content
         elif file_path:
-            # Read from file
-            with open(file_path, 'r', encoding='utf-8') as f:
+            # Resolve relative filenames against storage_dir
+            import os
+            resolved_path = file_path
+            if not os.path.exists(resolved_path):
+                candidate = os.path.join(self.storage_dir, os.path.basename(str(file_path)))
+                if os.path.exists(candidate):
+                    resolved_path = candidate
+            with open(resolved_path, 'r', encoding='utf-8') as f:
                 csv_text = f.read()
         else:
             raise ValueError("Either file_content or file_path is required")
@@ -160,6 +166,16 @@ class CSVExcelTool(BaseTool):
         
         # Resolve placeholders
         data = self._resolve_placeholders(data, inputs)
+        if isinstance(data, str):
+            try:
+                data = json.loads(data)
+            except (json.JSONDecodeError, TypeError):
+                pass
+        if isinstance(data, dict):
+            for key in ('rows', 'data', 'result', 'items'):
+                if isinstance(data.get(key), list):
+                    data = data[key]
+                    break
         
         if not data:
             raise ValueError("Data is required for write_csv operation")
@@ -236,7 +252,13 @@ class CSVExcelTool(BaseTool):
             
             wb = openpyxl.load_workbook(io.BytesIO(excel_bytes))
         elif file_path:
-            wb = openpyxl.load_workbook(file_path)
+            import os
+            resolved_path = file_path
+            if not os.path.exists(resolved_path):
+                candidate = os.path.join(self.storage_dir, os.path.basename(str(file_path)))
+                if os.path.exists(candidate):
+                    resolved_path = candidate
+            wb = openpyxl.load_workbook(resolved_path)
         else:
             raise ValueError("Either file_content or file_path is required")
         
@@ -308,6 +330,16 @@ class CSVExcelTool(BaseTool):
         
         # Resolve placeholders
         data = self._resolve_placeholders(data, inputs)
+        if isinstance(data, str):
+            try:
+                data = json.loads(data)
+            except (json.JSONDecodeError, TypeError):
+                pass
+        if isinstance(data, dict):
+            for key in ('rows', 'data', 'result', 'items'):
+                if isinstance(data.get(key), list):
+                    data = data[key]
+                    break
         
         if not data:
             raise ValueError("Data is required for write_excel operation")

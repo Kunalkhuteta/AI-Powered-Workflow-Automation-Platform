@@ -66,6 +66,19 @@ class BaseTool(ABC):
             ValueError: If configuration is invalid
         """
         pass
+
+    def resolve_placeholders(
+        self,
+        value: Any,
+        inputs: Optional[Dict[str, Any]] = None,
+        context: Optional[ExecutionContext] = None
+    ) -> Any:
+        """
+        Resolve {{node_id.field}} placeholders across full execution context and inputs.
+        """
+        if context is not None and hasattr(context, "replace_placeholders"):
+            return context.replace_placeholders(value, inputs)
+        return value
     
     def __repr__(self) -> str:
         """String representation"""

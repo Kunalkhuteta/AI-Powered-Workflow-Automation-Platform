@@ -56,14 +56,15 @@ class SlackTool(BaseTool):
             Message posting status and details
         """
         try:
-            # Get configuration
-            token = config.get('token')
+            # Get configuration (with .env fallback)
+            import os
+            token = config.get('token') or os.getenv('SLACK_BOT_TOKEN', '')
             channel = config.get('channel')
             message = config.get('message')
             
             # Validate
             if not token:
-                raise ValueError("Slack token is required")
+                raise ValueError("Slack token is required (set in node config or SLACK_BOT_TOKEN in .env)")
             
             if not channel:
                 raise ValueError("Channel is required")
@@ -71,12 +72,13 @@ class SlackTool(BaseTool):
             if not message and not config.get('blocks'):
                 raise ValueError("Message or blocks are required")
             
-            # Resolve placeholders
-            channel = self._resolve_placeholders(channel, inputs)
-            message = self._resolve_placeholders(message, inputs)
+            # Resolve placeholders across full workflow context
+            merged_inputs = {**(context.get_all_outputs() if hasattr(context, 'get_all_outputs') else {}), **inputs}
+            channel = self._resolve_placeholders(channel, merged_inputs)
+            message = self._resolve_placeholders(message, merged_inputs)
             
             # Send message
-            result = self._send_message(token, channel, message, config, inputs)
+            result = self._send_message(token, channel, message, config, merged_inputs)
             
             return result
             

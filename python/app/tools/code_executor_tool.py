@@ -141,9 +141,15 @@ class CodeExecutorTool(BaseTool):
             sys.stdout = captured_stdout
             sys.stderr = captured_stderr
             
+            # Thread-safe print capture
+            def _captured_print(*args, **kwargs):
+                sep = kwargs.get('sep', ' ')
+                end = kwargs.get('end', '\n')
+                captured_stdout.write(sep.join(str(a) for a in args) + end)
+
             # Create execution namespace with safe builtins
             safe_builtins = {
-                'print': print,
+                'print': _captured_print,
                 'len': len,
                 'range': range,
                 'str': str,
@@ -189,17 +195,15 @@ class CodeExecutorTool(BaseTool):
                 'math': __import__('math'),
             }
             
-            exec_locals = {}
-            
-            # Execute the code
-            exec(code, exec_globals, exec_locals)
+            # Execute with shared globals/locals so user-defined functions can access top-level vars
+            exec(code, exec_globals, exec_globals)
             
             # Extract output
-            output = exec_locals.get('output', exec_globals.get('output'))
+            output = exec_globals.get('output')
             
             # If no explicit output, try to get the last expression result
-            if output is None and 'result' in exec_locals:
-                output = exec_locals['result']
+            if output is None and 'result' in exec_globals:
+                output = exec_globals['result']
             
             # If still None, use captured stdout
             if output is None:

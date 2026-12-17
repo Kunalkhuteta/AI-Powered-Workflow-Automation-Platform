@@ -59,6 +59,7 @@ class DatabaseTool(BaseTool):
             # Get configuration
             connection_config = config.get('connection', {})
             operation = config.get('operation', 'query')
+            merged_inputs = {**(context.get_all_outputs() if hasattr(context, 'get_all_outputs') else {}), **inputs}
             
             # Validate connection config
             self._validate_connection(connection_config)
@@ -68,15 +69,15 @@ class DatabaseTool(BaseTool):
             
             # Execute operation
             if operation == 'query':
-                result = self._execute_query(config, inputs)
+                result = self._execute_query(config, merged_inputs)
             elif operation == 'select':
-                result = self._execute_select(config, inputs)
+                result = self._execute_select(config, merged_inputs)
             elif operation == 'insert':
-                result = self._execute_insert(config, inputs)
+                result = self._execute_insert(config, merged_inputs)
             elif operation == 'update':
-                result = self._execute_update(config, inputs)
+                result = self._execute_update(config, merged_inputs)
             elif operation == 'delete':
-                result = self._execute_delete(config, inputs)
+                result = self._execute_delete(config, merged_inputs)
             else:
                 raise ValueError(f"Unknown operation: {operation}")
             
@@ -97,20 +98,32 @@ class DatabaseTool(BaseTool):
     
     def _validate_connection(self, config: Dict[str, Any]) -> None:
         """Validate database connection configuration"""
+        db_type = str(config.get('type', '')).lower()
+        if db_type not in ['postgresql', 'mysql', 'sqlite']:
+            raise ValueError(f"Unsupported database type: {db_type}")
+        if db_type == 'sqlite':
+            return
         required = ['type', 'host', 'database', 'user', 'password']
         for field in required:
-            if field not in config:
+            if field not in config or not config[field]:
                 raise ValueError(f"Missing required connection field: {field}")
-        
-        db_type = config['type'].lower()
-        if db_type not in ['postgresql', 'mysql']:
-            raise ValueError(f"Unsupported database type: {db_type}")
     
     def _connect(self, config: Dict[str, Any]) -> None:
         """Establish database connection"""
         db_type = config['type'].lower()
         
-        if db_type == 'postgresql':
+        if db_type == 'sqlite':
+            import sqlite3
+            import os
+            project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            storage_dir = os.path.join(project_root, "data", "storage")
+            os.makedirs(storage_dir, exist_ok=True)
+            db_name = config.get('database') or 'workflow.db'
+            db_path = db_name if os.path.isabs(db_name) else os.path.join(storage_dir, os.path.basename(db_name))
+            self.connection = sqlite3.connect(db_path)
+            self._placeholder_token = '?'
+            print(f"🔌 Connected to SQLite: {db_path}")
+        elif db_type == 'postgresql':
             self.connection = psycopg2.connect(
                 host=config['host'],
                 port=config.get('port', 5432),
@@ -118,6 +131,7 @@ class DatabaseTool(BaseTool):
                 user=config['user'],
                 password=config['password']
             )
+            self._placeholder_token = '%s'
             print(f"🔌 Connected to PostgreSQL: {config['database']}")
             
         elif db_type == 'mysql':
@@ -129,6 +143,7 @@ class DatabaseTool(BaseTool):
                 password=config['password'],
                 cursorclass=pymysql.cursors.DictCursor
             )
+            self._placeholder_token = '%s'
             print(f"🔌 Connected to MySQL: {config['database']}")
     
     def _close(self) -> None:
@@ -269,19 +284,22 @@ class DatabaseTool(BaseTool):
             raise ValueError("No records to insert")
         
         columns = list(records[0].keys())
-        placeholders = ', '.join(['%s'] * len(columns))
+        token = getattr(self, '_placeholder_token', '%s')
+        placeholders = ', '.join([token] * len(columns))
         columns_str = ', '.join(columns)
         
         query = f"INSERT INTO {table} ({columns_str}) VALUES ({placeholders})"
         
         # Execute for each record
+        cursor = self.connection.cursor()
         inserted = 0
         for record in records:
             values = [record.get(col) for col in columns]
-            self.cursor.execute(query, values)
+            cursor.execute(query, values)
             inserted += 1
         
         self.connection.commit()
+        cursor.close()
         print(f"✅ Inserted {inserted} record(s) into {table}")
         
         return {
@@ -312,8 +330,9 @@ class DatabaseTool(BaseTool):
         # Build SET clause
         set_parts = []
         values = []
+        token = getattr(self, '_placeholder_token', '%s')
         for key, value in data.items():
-            set_parts.append(f"{key} = %s")
+            set_parts.append(f"{key} = {token}")
             values.append(value)
         
         # Build WHERE clause
@@ -381,8 +400,9 @@ class DatabaseTool(BaseTool):
         # Resolve placeholders
         where = self._resolve_placeholders(where, inputs)
         
+        token = getattr(self, '_placeholder_token', '%s')
         for key, value in where.items():
-            conditions.append(f"{key} = %s")
+            conditions.append(f"{key} = {token}")
             params.append(value)
         
         return ' AND '.join(conditions), params

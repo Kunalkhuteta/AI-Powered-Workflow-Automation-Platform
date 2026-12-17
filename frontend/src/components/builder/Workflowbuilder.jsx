@@ -369,7 +369,15 @@ const WorkflowBuilder = () => {
           has_headers: true,
         };
       case "email":
-        return { to: "", subject: "", body: "", from_email: "" };
+        return {
+          provider: "smtp",
+          smtp_config: { host: "", port: 587, username: "", password: "", use_tls: true },
+          to: "",
+          subject: "",
+          body: "",
+          from_email: "",
+          html: true,
+        };
       case "slack":
         return { channel: "", message: "", token: "" };
       case "sms":

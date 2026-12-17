@@ -47,30 +47,34 @@ class GoogleSheetsTool(BaseTool):
             Operation result with data or status
         """
         try:
-            # Get configuration
-            credentials_json = config.get('credentials')
+            # Get configuration (with .env fallback)
+            import os
+            credentials_json = config.get('credentials') or os.getenv('GOOGLE_SHEETS_CREDENTIALS', '')
             spreadsheet_id = config.get('spreadsheet_id')
             operation = config.get('operation', 'read')
             
             # Validate required fields
             if not credentials_json:
-                raise ValueError("Service account credentials are required")
+                raise ValueError("Service account credentials are required (set in node config or GOOGLE_SHEETS_CREDENTIALS)")
             
             if not spreadsheet_id:
                 raise ValueError("Spreadsheet ID is required")
+            
+            merged_inputs = {**(context.get_all_outputs() if hasattr(context, 'get_all_outputs') else {}), **inputs}
+            spreadsheet_id = self._resolve_placeholders(spreadsheet_id, merged_inputs)
             
             # Initialize Google Sheets API
             self._init_service(credentials_json)
             
             # Execute operation
             if operation == 'read':
-                result = self._read_data(spreadsheet_id, config, inputs)
+                result = self._read_data(spreadsheet_id, config, merged_inputs)
             elif operation == 'write':
-                result = self._write_data(spreadsheet_id, config, inputs)
+                result = self._write_data(spreadsheet_id, config, merged_inputs)
             elif operation == 'append':
-                result = self._append_data(spreadsheet_id, config, inputs)
+                result = self._append_data(spreadsheet_id, config, merged_inputs)
             elif operation == 'update':
-                result = self._update_data(spreadsheet_id, config, inputs)
+                result = self._update_data(spreadsheet_id, config, merged_inputs)
             elif operation == 'clear':
                 result = self._clear_data(spreadsheet_id, config)
             elif operation == 'create_sheet':
@@ -181,6 +185,11 @@ class GoogleSheetsTool(BaseTool):
         # Resolve placeholders
         range_name = self._resolve_placeholders(range_name, inputs)
         values = self._resolve_placeholders(values, inputs)
+        if isinstance(values, str):
+            try:
+                values = json.loads(values)
+            except (json.JSONDecodeError, TypeError):
+                values = [[values]]
         
         # Convert dict to list of lists if needed
         if isinstance(values, dict):
@@ -221,6 +230,11 @@ class GoogleSheetsTool(BaseTool):
         # Resolve placeholders
         range_name = self._resolve_placeholders(range_name, inputs)
         values = self._resolve_placeholders(values, inputs)
+        if isinstance(values, str):
+            try:
+                values = json.loads(values)
+            except (json.JSONDecodeError, TypeError):
+                values = [[values]]
         
         # Convert single dict to row
         if isinstance(values, dict):
@@ -264,6 +278,11 @@ class GoogleSheetsTool(BaseTool):
         # Resolve placeholders
         range_name = self._resolve_placeholders(range_name, inputs)
         values = self._resolve_placeholders(values, inputs)
+        if isinstance(values, str):
+            try:
+                values = json.loads(values)
+            except (json.JSONDecodeError, TypeError):
+                values = [[values]]
         
         # Ensure values is 2D array
         if not isinstance(values, list):

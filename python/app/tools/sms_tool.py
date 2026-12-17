@@ -47,10 +47,11 @@ class SMSTool(BaseTool):
             except ImportError:
                 raise Exception("Twilio library not installed. Run: pip install twilio")
             
-            # Get configuration
-            account_sid = config.get('account_sid')
-            auth_token = config.get('auth_token')
-            from_number = config.get('from_number')
+            # Get configuration (with .env fallback)
+            import os
+            account_sid = config.get('account_sid') or os.getenv('TWILIO_ACCOUNT_SID', '')
+            auth_token = config.get('auth_token') or os.getenv('TWILIO_AUTH_TOKEN', '')
+            from_number = config.get('from_number') or os.getenv('TWILIO_FROM_NUMBER', '')
             to = config.get('to')
             message = config.get('message')
             
@@ -70,9 +71,10 @@ class SMSTool(BaseTool):
             if not message:
                 raise ValueError("Message is required")
             
-            # Resolve placeholders
-            to = self._resolve_placeholders(to, inputs)
-            message = self._resolve_placeholders(message, inputs)
+            # Resolve placeholders across full workflow context
+            merged_inputs = {**(context.get_all_outputs() if hasattr(context, 'get_all_outputs') else {}), **inputs}
+            to = self._resolve_placeholders(to, merged_inputs)
+            message = self._resolve_placeholders(message, merged_inputs)
             
             # Parse recipients
             recipients = self._parse_phone_numbers(to)

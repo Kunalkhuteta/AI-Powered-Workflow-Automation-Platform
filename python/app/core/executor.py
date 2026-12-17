@@ -215,11 +215,15 @@ class WorkflowExecutor:
                 active_branch = self.active_branches.get(parent_id)
                 edge_branch = self._get_edge_branch(parent_id, node_id, edges)
                 print(f"🔍 Node {node_id}: parent={parent_id}, active={active_branch}, edge={edge_branch}")
-                if active_branch and edge_branch and edge_branch != active_branch:
-                    blocked_reasons.append(
-                        f"Not on active '{active_branch}' branch (edge is '{edge_branch}')"
-                    )
-                    continue
+                if active_branch and edge_branch:
+                    # For loops with iterations > 0, both 'loop_body' and 'loop_done' are valid downstream paths
+                    if parent_node.type == 'loop' and active_branch == 'loop_both' and edge_branch in ('loop_body', 'loop_done'):
+                        pass
+                    elif edge_branch != active_branch:
+                        blocked_reasons.append(
+                            f"Not on active '{active_branch}' branch (edge is '{edge_branch}')"
+                        )
+                        continue
 
             active_parents += 1
 
@@ -267,14 +271,9 @@ class WorkflowExecutor:
     def _track_loop_branch(self, node_id: str, output: Any) -> None:
         """Track loop branch based on completion"""
         if isinstance(output, dict) and output.get('type') == 'loop_result':
-            # In a DAG engine, we typically go to 'done' after processing
-            # or 'body' if we want to signal success. 
-            # For this engine, we'll signal 'loop_done' as the primary path
-            # and 'loop_body' if the user wants to branch on items.
             if output.get('iterations_completed', 0) > 0:
-                self.active_branches[node_id] = 'loop_body'
-                # Special: if both exist, usually 'done' is also active eventually
-                # but for DAG branching, we pick one per execution pass
+                # Allow both loop_body and loop_done to execute after loop completes
+                self.active_branches[node_id] = 'loop_both'
             else:
                 self.active_branches[node_id] = 'loop_done'
             print(f"✅ Loop {node_id}: Branch '{self.active_branches[node_id]}' active")

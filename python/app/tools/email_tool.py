@@ -69,8 +69,27 @@ class EmailTool(BaseTool):
             # Get provider
             provider = config.get('provider', 'smtp').lower()
             
-            # Resolve placeholders in all fields
-            config = self._resolve_config(config, inputs)
+            # Resolve placeholders in all fields across full workflow context
+            merged_inputs = {**(context.get_all_outputs() if hasattr(context, 'get_all_outputs') else {}), **inputs}
+            config = self._resolve_config(config, merged_inputs)
+            
+            # Apply .env fallbacks for credentials if not provided in node config
+            import os
+            if provider == 'sendgrid' and not config.get('sendgrid_api_key'):
+                config['sendgrid_api_key'] = os.getenv('SENDGRID_API_KEY', '')
+            elif provider == 'smtp':
+                smtp_cfg = dict(config.get('smtp_config') or {})
+                if not smtp_cfg.get('host'):
+                    smtp_cfg['host'] = config.get('host') or os.getenv('SMTP_HOST', '')
+                if not smtp_cfg.get('port'):
+                    smtp_cfg['port'] = config.get('port') or int(os.getenv('SMTP_PORT', '587'))
+                if not smtp_cfg.get('username'):
+                    smtp_cfg['username'] = config.get('username') or os.getenv('SMTP_USER', '')
+                if not smtp_cfg.get('password'):
+                    smtp_cfg['password'] = config.get('password') or os.getenv('SMTP_PASSWORD', '')
+                config['smtp_config'] = smtp_cfg
+            if not config.get('from_email'):
+                config['from_email'] = os.getenv('SMTP_FROM_EMAIL', '') or config.get('smtp_config', {}).get('username', '')
             
             # Validate required fields
             self._validate_config(config)
